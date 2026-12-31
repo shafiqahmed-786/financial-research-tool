@@ -1,225 +1,116 @@
-# Financial Research Tool
+# FinSight — Financial Research Tool
 
-A full-stack financial research platform for automated income statement extraction, deterministic financial analytics, and executive-grade Excel reporting.
+A full-stack financial research platform that extracts income statements from
+financial statement PDFs, computes deterministic margins / growth / CAGR, and
+returns an analyst dashboard plus a formatted three-sheet Excel report.
+No LLM is used in extraction or calculations — every displayed number traces
+back to a value parsed from the uploaded PDF.
 
----
+## Views
 
-## Overview
+- **Landing** — product hero, feature grid, and how-it-works for the
+  extraction pipeline, with one-click entry into the workspace.
+- **Workspace dashboard** — sidebar shell (Overview / Income statement /
+  Metrics / History), drag-drop PDF upload, KPI cards, revenue-vs-PAT bars,
+  margin-trend chart, statement and metrics tables, validation warnings,
+  and Excel download. The built-in demo uses a clearly labelled synthetic
+  sample statement, processed through the same upload → extract → metrics →
+  Excel pipeline as a real filing.
 
-This project implements a structured research tool designed to process financial statement PDFs and generate:
+## What it does
 
-- Cleanly extracted income statement line items
-- Multi-period financial metrics
-- Margin and growth analytics
-- CAGR calculations
-- Executive summary insights
-- Professionally formatted Excel output
-- Interactive dashboard visualization
-
-The system is deterministic and avoids hallucination by relying on structured parsing and rule-based financial logic.
-
----
-
-## Key Features
-
-### Document Processing
-- Upload annual / quarterly financial statement PDFs
-- Deterministic text-based parsing (no open-ended chatbot)
-- Structured income statement extraction
-- Multi-year period detection
-
-### Financial Intelligence
-- EBITDA Margin %
-- PAT Margin %
-- Revenue YoY Growth %
-- PAT YoY Growth %
-- Revenue CAGR
-- PAT CAGR
-- Validation warnings
-
-### Professional Excel Output
-Three-sheet structured Excel file:
-
-1. **Income Statement**
-   - Formatted headers
-   - Freeze panes
-   - Number formatting
-   - Clean alignment
-
-2. **Financial Metrics**
-   - Percentage formatting
-   - Conditional coloring (green/red)
-   - Growth intelligence
-
-3. **Executive Summary**
-   - Latest period insights
-   - Margin highlights
-   - Growth commentary
-
-### Dashboard Visualization
-- Clean financial metric cards
-- Growth indicators
-- Structured results table
-- Excel download support
-
----
-
-## Tech Stack
-
-### Backend
-- Flask
-- pdfplumber
-- openpyxl
-- pandas
-- Deterministic regex-based parsing
-- Gunicorn (production)
-
-### Frontend
-- React (Create React App)
-- Axios
-- Structured component architecture
-- Dashboard UI
-
-### Deployment
-- Backend hosted on Render
-- Frontend hosted on Vercel
-
----
+- **Upload** a text-based annual/quarterly statement PDF (drag-and-drop, up to 20 MB)
+- **Deterministic extraction** (Flask + pdfplumber): periods from the
+  `Particulars FY…` header, mapped line items — Revenue, Other Income, Total
+  Income, EBITDA, Finance Costs, Depreciation, Profit Before Tax, Tax Expense,
+  Profit After Tax — plus detected currency, unit and statement type
+- **Metrics**: EBITDA margin, PAT margin, revenue/PAT YoY growth, revenue/PAT
+  CAGR, and validation warnings (e.g. PAT > Revenue)
+- **Dashboard**: KPI cards, revenue-vs-PAT bars, margin trend, extracted
+  statement and full metrics tables, browser-local history
+- **Excel export**: Income Statement, Financial Metrics (conditional
+  formatting) and Executive Summary sheets via openpyxl
+- **Synthetic sample**: one click runs a generated sample statement
+  (generated in memory by `GET /api/sample-statement.pdf`)
+  through the real pipeline
 
 ## Architecture
 
-User → React Frontend (Vercel)
-↓
-Flask API (Render)
-↓
-PDF Parsing → Financial Analytics → Excel Generation
+```
+React + TypeScript (Vite)  ──HTTP/JSON──▶  Flask API
+  landing + workspace                       ├─ POST /api/upload
+  KPI cards, SVG charts, tables             ├─ POST /api/extract/<file_id>
+  browser-local history                     ├─ GET  /api/download/<file_id>
+                                            ├─ GET  /api/sample-statement.pdf
+                                            └─ GET  /api/health
+                                                  │
+                              pdfplumber extraction → metrics → openpyxl Excel
+```
 
+## Run locally
 
-The backend handles:
-- File upload
-- Extraction
-- Metrics computation
-- Excel generation
+Backend (Python 3.10+):
 
-The frontend handles:
-- User interaction
-- Visualization
-- Dashboard display
-- File download
-
----
-
-## How It Works
-
-1. User uploads PDF
-2. Backend extracts text deterministically
-3. Key financial line items are mapped
-4. Metrics are computed:
-   - Margins
-   - Growth
-   - CAGR
-5. Structured JSON returned
-6. Excel generated
-7. Dashboard renders analytics
-
-No open-ended LLM output is used in financial calculations.
-
----
-
-## Deployment Instructions
-
-### Backend (Render)
-
-1. Connect GitHub repository
-2. Set root directory to `backend`
-3. Build command:
-
-
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python run.py                    # http://localhost:5000
+```
 
-4. Start command:
+Frontend (Node 18+), in a second terminal:
 
+```bash
+cd frontend
+npm install
+npm run dev                      # http://localhost:5173
+```
 
-gunicorn run:app
+Windows PowerShell uses the same `npm` commands. The frontend defaults to
+`http://localhost:5000/api` on localhost; override with `VITE_API_BASE_URL`
+(see `frontend/.env.example`).
 
+## Tests
 
-### Frontend (Vercel)
+```bash
+cd backend && pip install -r requirements-dev.txt && python -m pytest tests -q
+cd frontend && npm test && npm run build
+```
 
-1. Import GitHub repository
-2. Set root directory to `frontend`
-3. Build command:
+Backend tests cover extraction of the synthetic statement, margins/growth/CAGR
+guards, Excel percent formatting, and the full upload → extract → download API
+flow including invalid-PDF and bad-id rejection. Frontend tests cover the
+formatting/chart data helpers.
 
+## Deployment
 
-npm run build
+- **Backend (Render)**: root directory `backend`, build
+  `pip install -r requirements.txt`, start `gunicorn run:app`
+  (`backend/render.yaml` included).
+- **Frontend (Vercel)**: root directory `frontend`, build `npm run build`,
+  output `dist`, and set `VITE_API_BASE_URL` to the deployed backend `/api`
+  URL. Free-tier backends may cold-start (~30 s) on first request.
 
-4. Output directory:
+## Limitations
 
+- Text-layer PDFs only — scanned/image statements are not OCR'd.
+- Extraction expects an Indian-style `Particulars FY…` header and the mapped
+  line items above; other layouts return a clear 422 error instead of
+  fabricated numbers.
+- Uploaded files are stored temporarily on the API server; history lives only
+  in the browser's local storage.
+- Research tool only — **not investment advice**. Verify extracted figures
+  against the original filing before making decisions.
 
-build
+## Repository structure
 
-
----
-
-## Environment Notes
-
-- Free-tier hosting may introduce cold-start delays (~30 seconds)
-- File upload size limited by hosting plan
-- Files are stored temporarily (no persistent storage)
-
----
-
-## Design Philosophy
-
-This tool was designed as a structured research engine rather than a chatbot.
-
-Key principles:
-
-- Deterministic extraction
-- No hallucinated financial values
-- Clean mapping logic
-- Analyst-friendly output
-- Professional formatting
-- Clear separation of concerns
-
----
-
-## Folder Structure
-
-
-
-financial-research-tool/
-│
-├── backend/
-│ ├── app/
-│ │ ├── services/
-│ │ ├── routes/
-│ │ └── ...
-│ ├── run.py
-│ └── requirements.txt
-│
-├── frontend/
-│ ├── src/
-│ │ ├── components/
-│ │ ├── api/
-│ │ └── styles/
-│ └── package.json
-│
-└── README.md
-
-
----
-
-## Future Improvements
-
-- Consolidated vs Standalone auto-detection
-- Additional financial ratios (ROCE, Interest Coverage)
-- Multi-document comparison
-- Trend charts
-- Persistent storage layer
-
----
+```
+backend/    Flask API (routes, services, tests)
+frontend/   Vite + React + TypeScript SaaS frontend
+scripts/    Synthetic sample PDF generator CLI (app serves it in memory)
+```
 
 ## Author
 
-Shafiq Ahmed
-Full-Stack Financial Research System
+Shafiq Ahmed — [GitHub](https://github.com/shafiqahmed-786)

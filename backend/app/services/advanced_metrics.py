@@ -1,5 +1,5 @@
 def calculate_cagr(start, end, years):
-    if start == 0 or start is None:
+    if not start or end is None or years <= 0 or start < 0 or end < 0:
         return None
     return ((end / start) ** (1 / years) - 1) * 100
 

@@ -1,5 +1,5 @@
 def calculate_growth(current, previous):
-    if previous == 0 or previous is None:
+    if not previous or current is None:
         return None
     return ((current - previous) / previous) * 100
 
@@ -35,12 +35,12 @@ def calculate_margins(income_data):
 
             if ebitda and rev:
                 metrics["ebitda_margin"][period] = (
-                    (ebitda.get(period, 0) / rev) * 100
+                    ((ebitda.get(period) or 0) / rev) * 100
                 )
 
             if pat and rev:
                 metrics["pat_margin"][period] = (
-                    (pat.get(period, 0) / rev) * 100
+                    ((pat.get(period) or 0) / rev) * 100
                 )
 
     # ---- YoY Growth ----

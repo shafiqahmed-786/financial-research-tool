@@ -41,7 +41,7 @@ def generate_excel(income_data, metadata, metrics, output_path):
                 row=r_index + header_row + 1,
                 column=c_index + 2
             )
-            cell.value = value
+            cell.value = value / 100 if value is not None else None
             cell.number_format = '#,##0.00'
 
     ws.freeze_panes = "B6"
@@ -82,7 +82,7 @@ def generate_excel(income_data, metadata, metrics, output_path):
         for value in values.values():
 
             cell = ws2.cell(row=row_cursor, column=col_cursor)
-            cell.value = value
+            cell.value = value / 100 if value is not None else None
 
             if value is not None:
                 cell.number_format = '0.00%'

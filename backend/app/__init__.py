@@ -4,8 +4,8 @@ from .config import Config
 from .routes.upload import upload_bp
 from .routes.extract import extract_bp
 from .routes.download import download_bp
+from .routes.sample import sample_bp
 from .utils.logger import setup_logger
-from .routes.download import download_bp
 
 
 def create_app():
@@ -24,5 +24,6 @@ def create_app():
     app.register_blueprint(upload_bp, url_prefix="/api")
     app.register_blueprint(extract_bp, url_prefix="/api")
     app.register_blueprint(download_bp, url_prefix="/api")
+    app.register_blueprint(sample_bp, url_prefix="/api")
 
     return app

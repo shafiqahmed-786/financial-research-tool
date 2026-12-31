@@ -1,20 +1,21 @@
 # Python
 __pycache__/
 *.pyc
+.venv/
 venv/
 .env
+logs/
+backend/uploads/
+backend/outputs/
+backend/output.xlsx
 
 # Node
 node_modules/
+dist/
 build/
+*.tsbuildinfo
 
-# OS
+# OS / logs
 .DS_Store
 Thumbs.db
-
-# Logs
 *.log
-
-# Output Files
-backend/outputs/
-backend/uploads/

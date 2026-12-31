@@ -41,7 +41,7 @@ def extract_income_statement_v3(filepath):
             continue
 
         # Extract numbers (including decimals & commas)
-        numbers = re.findall(r"-?\d[\d,]*\.?\d*", line)
+        numbers = re.findall(r"\(-?\d[\d,]*\.?\d*\)|-?\d[\d,]*\.?\d*", line)
 
         if len(numbers) < len(periods):
             continue
@@ -60,12 +60,16 @@ def extract_income_statement_v3(filepath):
         }
 
         for i, period in enumerate(periods):
-            value = numbers[i].replace(",", "")
+            raw = numbers[i].replace(",", "")
+            negative = raw.startswith("(") and raw.endswith(")")
+            raw = raw.strip("()")
             try:
-                row_data[period] = float(value)
-            except:
+                row_data[period] = -float(raw) if negative else float(raw)
+            except ValueError:
                 row_data[period] = None
 
+        if any(r["line_item"] == mapped_name for r in structured_output["rows"]):
+            continue
         structured_output["rows"].append(row_data)
 
     return structured_output
